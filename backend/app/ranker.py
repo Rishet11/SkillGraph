@@ -30,11 +30,6 @@ def rank_skills(
 
     features = []
     
-    # We reconstruct JDData fields inside in case it's a Pydantic model vs dict
-    # Wait, the instruction says "jd_data: dict", but graph.py passes jd_data as JDData which has required/preferred attributes.
-    # The instruction says: jd_imp = (1.0 if skill in jd_data.get("required", []) else ...)
-    # If it's a JDData, jd_data.get will fail.
-    # Let's handle both Dict and Pydantic just in case.
     if hasattr(jd_data, "required"):
         req = jd_data.required
         pref = jd_data.preferred

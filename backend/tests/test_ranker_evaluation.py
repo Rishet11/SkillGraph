@@ -1,0 +1,48 @@
+import json
+from collections import Counter
+
+import lightgbm as lgb
+import pytest
+
+from training.evaluate_ranker import popularity_baseline, random_baseline, score_model, skill_names_by_profile
+from training.train_ranker import MODEL_DIR, load_split
+
+
+@pytest.fixture(scope="module")
+def dataset():
+    return load_split()
+
+
+@pytest.fixture(scope="module")
+def model_scores(dataset):
+    feature_names, _, holdout = dataset
+    model = lgb.Booster(model_file=MODEL_DIR / "ranker.lgb")
+    assert model.feature_name() == feature_names
+    return score_model(model, feature_names, holdout)
+
+
+def test_split_keeps_whole_profiles_and_both_domains(dataset):
+    _, train, holdout = dataset
+    train_ids = {profile.id for profile in train}
+    holdout_ids = {profile.id for profile in holdout}
+    assert train_ids.isdisjoint(holdout_ids)
+    assert train_ids | holdout_ids == set(range(1000))
+    assert Counter(profile.domain for profile in train) == {"swe": 400, "data": 400}
+    assert Counter(profile.domain for profile in holdout) == {"swe": 100, "data": 100}
+
+
+def test_saved_model_reproduces_reported_ndcg(model_scores):
+    metrics = json.loads((MODEL_DIR / "metrics.json").read_text())
+    expected = metrics["results"]["model"]
+    assert model_scores.keys() == expected.keys()
+    for scope, scores in model_scores.items():
+        assert scores == pytest.approx(expected[scope], rel=0, abs=1e-6)
+
+
+def test_saved_model_beats_random_and_popularity_on_ndcg_at_10(dataset, model_scores):
+    feature_names, train, holdout = dataset
+    skills = skill_names_by_profile(train + holdout, feature_names)
+    random = random_baseline(holdout)
+    popularity = popularity_baseline(train, holdout, skills)
+    assert model_scores["overall"]["ndcg@10"] > random["overall"]["ndcg@10"]
+    assert model_scores["overall"]["ndcg@10"] > popularity["overall"]["ndcg@10"]
