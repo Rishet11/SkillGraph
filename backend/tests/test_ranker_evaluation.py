@@ -1,6 +1,9 @@
 import json
+import subprocess
+import sys
 from collections import Counter
 from itertools import accumulate
+from textwrap import dedent
 
 import lightgbm as lgb
 import numpy as np
@@ -21,6 +24,24 @@ def model_scores(dataset):
     model = lgb.Booster(model_file=MODEL_DIR / "ranker.lgb")
     assert model.feature_name() == feature_names
     return score_model(model, feature_names, holdout)
+
+
+def test_package_import_uses_the_package_profile():
+    subprocess.run(
+        [sys.executable, "-E", "-c", dedent("""\
+            import sys
+
+            initial_path = sys.path.copy()
+            from backend.training import evaluate_ranker
+            from backend.training.train_ranker import Profile
+
+            _, train, _ = evaluate_ranker.load_split()
+            assert isinstance(train[0], Profile), type(train[0])
+            assert sys.path == initial_path
+        """)],
+        cwd=BACKEND.parent,
+        check=True,
+    )
 
 
 def test_split_keeps_whole_profiles_and_both_domains(dataset):

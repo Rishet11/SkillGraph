@@ -8,17 +8,26 @@ import numpy as np
 from sklearn.metrics import ndcg_score
 
 
-backend_root = str(Path(__file__).resolve().parents[1])
-if backend_root not in sys.path:
-    sys.path.insert(0, backend_root)
+if __package__ == "backend.training":
+    from ..app.graph import (
+        build_learning_subgraph,
+        build_skill_graph,
+        generate_learning_path,
+        priority_from_features,
+    )
+    from .train_ranker import DOMAINS, MODEL_DIR, SEED, fit_ranker, load_split
+else:
+    backend_root = str(Path(__file__).resolve().parents[1])
+    if backend_root not in sys.path:
+        sys.path.insert(0, backend_root)
 
-from app.graph import (
-    build_learning_subgraph,
-    build_skill_graph,
-    generate_learning_path,
-    priority_from_features,
-)
-from training.train_ranker import DOMAINS, MODEL_DIR, SEED, fit_ranker, load_split
+    from app.graph import (
+        build_learning_subgraph,
+        build_skill_graph,
+        generate_learning_path,
+        priority_from_features,
+    )
+    from training.train_ranker import DOMAINS, MODEL_DIR, SEED, fit_ranker, load_split
 
 
 CUTOFFS = (5, 10)
