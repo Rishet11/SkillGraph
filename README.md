@@ -15,6 +15,8 @@ curated catalog.
 
 </details>
 
+*These screenshots are from an earlier version of the UI.*
+
 ## Pipeline
 
 | Stage | Implementation | Purpose |

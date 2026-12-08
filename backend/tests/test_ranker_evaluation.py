@@ -1,11 +1,13 @@
 import json
 from collections import Counter
+from itertools import accumulate
 
 import lightgbm as lgb
+import numpy as np
 import pytest
 
 from training.evaluate_ranker import popularity_baseline, random_baseline, score_model, skill_names_by_profile
-from training.train_ranker import MODEL_DIR, load_split
+from training.train_ranker import BACKEND, MODEL_DIR, load_split
 
 
 @pytest.fixture(scope="module")
@@ -29,6 +31,21 @@ def test_split_keeps_whole_profiles_and_both_domains(dataset):
     assert train_ids | holdout_ids == set(range(1000))
     assert Counter(profile.domain for profile in train) == {"swe": 400, "data": 400}
     assert Counter(profile.domain for profile in holdout) == {"swe": 100, "data": 100}
+
+    source = json.loads((BACKEND / "training" / "synthetic_data.json").read_text())
+    offsets = list(accumulate(source["groups"], initial=0))
+    for profile in train + holdout:
+        start, end = offsets[profile.id:profile.id + 2]
+        np.testing.assert_array_equal(profile.features, source["X"][start:end])
+        np.testing.assert_array_equal(profile.labels, source["y"][start:end])
+
+    def blocks(profiles):
+        return {
+            (tuple(map(tuple, profile.features)), tuple(profile.labels))
+            for profile in profiles
+        }
+
+    assert blocks(train).isdisjoint(blocks(holdout))
 
 
 def test_saved_model_reproduces_reported_ndcg(model_scores):

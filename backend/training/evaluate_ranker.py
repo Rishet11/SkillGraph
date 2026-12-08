@@ -8,8 +8,9 @@ import numpy as np
 from sklearn.metrics import ndcg_score
 
 
-if __package__ in (None, ""):
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+backend_root = str(Path(__file__).resolve().parents[1])
+if backend_root not in sys.path:
+    sys.path.insert(0, backend_root)
 
 from app.graph import (
     build_learning_subgraph,
