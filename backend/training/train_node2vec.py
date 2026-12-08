@@ -1,9 +1,23 @@
 import json
 import os
+import random
+from zlib import crc32
+
 import networkx as nx
+import numpy as np
 from node2vec import Node2Vec
 
+
+SEED = 42
+
+
+def stable_word_hash(word: str) -> int:
+    return crc32(word.encode("utf-8"))
+
+
 def main():
+    random.seed(SEED)
+    np.random.seed(SEED)
     base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     data_dir = os.path.join(base_dir, '..', 'data')
     models_dir = os.path.join(base_dir, 'models')
@@ -26,8 +40,12 @@ def main():
         G.add_edges_from(edges)
         G.add_nodes_from(skills)
         
-        node2vec = Node2Vec(G, dimensions=64, walk_length=10, num_walks=20, workers=1, quiet=True)
-        model = node2vec.fit(window=5, min_count=1, batch_words=4)
+        node2vec = Node2Vec(
+            G, dimensions=64, walk_length=10, num_walks=20, workers=1, quiet=True, seed=SEED
+        )
+        model = node2vec.fit(
+            window=5, min_count=1, batch_words=4, seed=SEED, hashfxn=stable_word_hash
+        )
         
         scores = {}
         for skill in G.nodes():

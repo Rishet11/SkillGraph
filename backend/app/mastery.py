@@ -3,7 +3,10 @@ from __future__ import annotations
 import os
 import json
 from collections import deque
-from .schemas import JDData
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .schemas import JDData
 
 
 WEIGHTS = {"frequency": 0.31, "recency": 0.336, "jd_match": 0.354}

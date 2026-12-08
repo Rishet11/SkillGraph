@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from .data_loader import Domain, load_edges, load_skills
 from .mastery import MASTERY_THRESHOLD
 from .nx_compat import nx
-from .schemas import JDData
-from .ontology import get_skill_ontology
+
+if TYPE_CHECKING:
+    from .schemas import JDData
 
 
 def build_skill_graph(domain: Domain) -> nx.DiGraph:
@@ -46,6 +49,8 @@ def build_gap_subgraph(graph: nx.DiGraph, gap_skills: set[str], industry: str = 
         if skill in graph:
             nodes_to_include.update(nx.ancestors(graph, skill))
         else:
+            from .ontology import get_skill_ontology
+
             # V2 Upgrade: JIT Prerequisite Fetch for unknown industries
             prereqs = get_skill_ontology(skill, industry)
             for p in prereqs:
@@ -61,6 +66,10 @@ def build_gap_subgraph(graph: nx.DiGraph, gap_skills: set[str], industry: str = 
 from .gnn_scorer import gnn_score
 
 
+def priority_from_features(jd_importance: float, graph_score: float, mastery: float) -> float:
+    return round(0.4 * jd_importance + 0.4 * graph_score - 0.2 * mastery, 4)
+
+
 def compute_priority(
     skill: str, subgraph: nx.DiGraph, jd_data: JDData, mastery_scores: dict[str, float], domain: str
 ) -> float:
@@ -71,8 +80,7 @@ def compute_priority(
     else:
         jd_importance = 0.0
     mastery = mastery_scores.get(skill, 0.0)
-    priority = 0.4 * jd_importance + 0.4 * gnn_score(skill, domain) - 0.2 * mastery
-    return round(priority, 4)
+    return priority_from_features(jd_importance, gnn_score(skill, domain), mastery)
 
 
 def build_learning_subgraph(subgraph: nx.DiGraph, mastery_scores: dict[str, float]) -> nx.DiGraph:
